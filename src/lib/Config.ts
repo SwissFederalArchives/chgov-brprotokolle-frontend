@@ -54,7 +54,7 @@ class Config {
             ? config.allowedOrigins
             : process.env.REACT_APP_ALLOWED_ORIGINS
                 ? process.env.REACT_APP_ALLOWED_ORIGINS.split(',').map((origin) => origin.trim())
-                : '*';
+                : Config.defaultAllowedOrigins();
         this.disableSharing = config.disableSharing ? config.disableSharing : false;
         this.disableDownload = config.disableDownload ? config.disableDownload : false;
         this.disableLanguageSelection = config.disableLanguageSelection ? config.disableLanguageSelection : false;
@@ -155,6 +155,19 @@ class Config {
 
     getExternalSearchUrl() {
         return this.externalSearchUrl;
+    }
+
+    // NEAT-106: a build without REACT_APP_ALLOWED_ORIGINS must not allow every origin,
+    // so fall back to this page and the API hosts the build is configured for.
+    static defaultAllowedOrigins(): string[] {
+        const urls = [
+            window.location.href,
+            process.env.REACT_APP_DEFAULT_COLLECTION_MANIFEST,
+            process.env.REACT_APP_MANIFEST_API_BASE,
+            process.env.REACT_APP_IMAGE_API_BASE,
+        ];
+
+        return urls.filter(Boolean).map((url) => new URL(url as string, window.location.href).origin + '/');
     }
 
     isAllowedOrigin(url: string): boolean {
